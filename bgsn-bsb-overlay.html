@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BGSN Baseball Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Roboto+Condensed:wght@700;900&family=Orbitron:wght@900&family=Barlow+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root { --home: #1a6fc4; --away: #c41a1a; --gold: #ffcc00; --tgold: #ffd960; --chrome-hi: #e8ecf4; --gold-glow: rgba(255,217,96,0.6); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  /* Fixed 1920x1080 frame: tickers and scoreboard are placed in it no matter how big the OBS source is */
+  body { position: relative; width: 1920px; height: 1080px; background: transparent; overflow: hidden; font-family: 'Roboto Condensed', sans-serif; color: #fff; }
+
+  /* ESPN-style stacked corner bug, bottom-left */
+  .bug { position: absolute; left: 60px; bottom: var(--bug-b, 96px); box-shadow: 0 4px 18px rgba(0,0,0,0.65); transition: opacity 0.4s;
+    transform: translate(var(--bx, 0px), var(--by, 0px)) scale(var(--bs, 1)); transform-origin: left bottom; }
+  .bug.hidden { opacity: 0; }
+  /* Thin chrome frame around the whole board (calm, even chrome), with a few soft glints on it */
+  .bug { border: 3px solid transparent;
+    background: linear-gradient(#000, #000) padding-box,
+      linear-gradient(115deg, #8f949b 0%, #cdd1d6 22%, #a3a8af 45%, #d2d6da 68%, #979ca3 100%) border-box; }
+  .bug::after { content: ''; position: absolute; inset: -3px; padding: 3px; pointer-events: none; z-index: 2;
+    background: radial-gradient(18px 6px at 12% 0, #fff, transparent 70%), radial-gradient(26px 6px at 47% 100%, #fff, transparent 70%),
+      radial-gradient(6px 18px at 100% 28%, #fff, transparent 70%),
+      radial-gradient(6px 14px at 0 66%, #fff, transparent 70%), radial-gradient(20px 6px at 90% 100%, #fff, transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .main { display: grid; grid-template-columns: auto 200px; }
+  /* The gap between the team rows shows this chrome; it is white under the logos and names (--tb = team box width) */
+  .rows { display: flex; flex-direction: column; gap: 4px;
+    background: linear-gradient(90deg, #fff 0, #fff 60px, rgba(255,255,255,0) var(--tb, 240px)),
+      linear-gradient(90deg, #80858c 0%, #b9bdc2 18%, #8d9299 36%, #aeb2b7 54%, #82878e 72%, #b4b8bd 88%, #878c93 100%); }
+  /* Solid team color under the logo + name (--tb = team box width), feathered to black by the score */
+  .row { display: flex; height: 58px; background-color: #141414; background-repeat: no-repeat;
+    background-image: linear-gradient(90deg, rgba(20,20,20,0) calc(var(--tb, 60px) - 70px), rgba(20,20,20,0.06) calc(var(--tb, 60px) - 59.5px), rgba(20,20,20,0.2) calc(var(--tb, 60px) - 49px), rgba(20,20,20,0.5) calc(var(--tb, 60px) - 35px), rgba(20,20,20,0.8) calc(var(--tb, 60px) - 21px), rgba(20,20,20,0.94) calc(var(--tb, 60px) - 10.5px), rgba(20,20,20,1) var(--tb, 60px)), linear-gradient(var(--c), var(--c));
+    background-size: calc(100% - 84px) 100%; }
+
+  /* Logo + team name share one box; each can be moved inside it */
+  .away { --c: var(--away); } .home { --c: var(--home); }
+  .teambox { position: relative; width: 324px; overflow: hidden; }
+  .logo { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; padding-left: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; z-index: 2; }
+  .logo img { max-height: 48px; max-width: 56px; object-fit: contain; transform-origin: left center;
+    transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--z, 1)) translateX(50%) scaleX(var(--f, 1)) translateX(-50%); }
+  .logo img[src=''] { display: none; }
+  .name { position: absolute; left: 76px; top: 0; bottom: 0; display: flex; align-items: center;
+    font: 700 34px 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6); transform: translate(var(--nx, 0px), var(--ny, 0px)); z-index: 3; }
+  #homeName, #awayName { position: relative; top: -0.05em; white-space: pre; }
+  .rank { color: var(--gold); font-size: 0.6em; margin-right: 2px; }
+
+  .score { width: 84px; background: #fff; color: #111; display: flex; align-items: center; justify-content: center;
+    font: 900 50px 'Roboto Condensed', sans-serif; box-sizing: border-box; padding-top: 2px; }
+  /* Points scored: the new number slides up into place and the team's row flashes its color (a lowered score just changes) */
+  .row { position: relative; overflow: hidden; }
+  .score { position: relative; overflow: hidden; }
+  .score span { display: block; }
+  .score .old { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 2px; }
+  .score.up .new { animation: sInUp 0.45s cubic-bezier(.2,.8,.3,1); }
+  .score.up .old { animation: sOutUp 0.45s cubic-bezier(.2,.8,.3,1) forwards; }
+  @keyframes sInUp { from { transform: translateY(100%); } }
+  @keyframes sOutUp { to { transform: translateY(-100%); } }
+  .score.up { animation: scoreFlash 1.2s ease-out; }
+  @keyframes scoreFlash { 0%, 30% { background: var(--c); color: #fff; } }
+  .row::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; pointer-events: none; opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18) 35%, rgba(255,255,255,0.55) 50%, rgba(255,255,255,0.18) 65%, transparent); }
+  .row.flash::after { animation: rowSweep 0.9s ease-out; }
+  @keyframes rowSweep { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: translateX(260%); } }
+
+
+  /* Inning, bases, count and outs */
+  .gamebox { background: #000; border-left: 2px solid #2a2a2a; display: grid; grid-template-columns: 86px 1fr; align-items: center; justify-items: center; padding: 0 8px 0 4px; }
+  .diamond { position: relative; width: 76px; height: 58px; }
+  .base { position: absolute; width: 22px; height: 22px; transform: rotate(45deg); border: 2px solid #8f949b; background: #1c1c1c; box-sizing: border-box; }
+  .base.on { background: var(--gold); border-color: #fff; box-shadow: 0 0 8px rgba(255,204,0,0.7); }
+  #b2 { left: 27px; top: 4px; } #b1 { left: 50px; top: 27px; } #b3 { left: 4px; top: 27px; }
+  .gright { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .inning { font: 700 34px 'Oswald', sans-serif; line-height: 1.1; color: var(--gold); letter-spacing: 1px; white-space: nowrap; }
+  .inning .arr { font-size: 0.6em; position: relative; top: -0.15em; margin-right: 2px; }
+  .count { font: 900 32px 'Roboto Condensed', sans-serif; line-height: 1; white-space: nowrap; }
+  .outs { display: flex; gap: 7px; margin-top: 4px; }
+  .out { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8f949b; box-sizing: border-box; }
+  .out.on { background: #ff4d4d; border-color: #fff; }
+  /* FINAL: only the word FINAL shows */
+  .gamebox.final { grid-template-columns: 1fr; }
+  .gamebox.final .diamond, .gamebox.final .count, .gamebox.final .outs { display: none; }
+
+  .sponsor { background: #0b0b0b; border-top: 2px solid var(--gold); padding: 0 12px; height: 46px; box-sizing: border-box;
+    display: flex; align-items: center; font: 900 34px/1 'Roboto Condensed', sans-serif;
+    letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; width: 0; min-width: 100%; }
+  #sponsorInner { display: flex; align-items: center; margin: 0 auto; transition: opacity 0.5s; }
+  .sponsor small { color: var(--gold); font-size: 0.71em; margin-right: 0.5em; }
+  .sponsor.off { display: none; }
+  .sponsor.noPby small { display: none; }
+
+  /* ─── Bar layout: one floating row above the tickers (away | inning, bases, count, outs | home, mirrored | sponsor) ─── */
+  .bug.bar { left: 2.5%; right: 2.5%; display: flex; transform: translateY(var(--by, 0px)); }
+  .bug.bar.nosp { left: 50%; right: auto; transform: translate(-50%, var(--by, 0px)); }
+  .bar .main { display: flex; flex: none; }
+  .bar .rows { display: contents; }
+  .bar .away { order: 1; } .bar .gamebox { order: 2; } .bar .home { order: 3; }
+  .bar .home { flex-direction: row-reverse; background-position: right;
+    background-image: linear-gradient(270deg, rgba(20,20,20,0) calc(var(--tb, 60px) - 70px), rgba(20,20,20,0.06) calc(var(--tb, 60px) - 59.5px), rgba(20,20,20,0.2) calc(var(--tb, 60px) - 49px), rgba(20,20,20,0.5) calc(var(--tb, 60px) - 35px), rgba(20,20,20,0.8) calc(var(--tb, 60px) - 21px), rgba(20,20,20,0.94) calc(var(--tb, 60px) - 10.5px), rgba(20,20,20,1) var(--tb, 60px)), linear-gradient(var(--c), var(--c)); }
+  .bar .home .logo { left: auto; right: 0; padding: 0 4px 0 0; justify-content: flex-end; }
+  .bar .home .logo img { transform-origin: right center;
+    transform: translate(calc(-1 * var(--x, 0px)), var(--y, 0px)) scale(var(--z, 1)) translateX(-50%) scaleX(calc(-1 * var(--f, 1))) translateX(50%); }
+  .bar .name { transform: translate(calc(var(--nx, 0px) + var(--fill, 0px)), var(--ny, 0px)); }
+  .bar .home .name { left: auto; right: 76px; flex-direction: row-reverse; transform: translate(calc(-1 * (var(--nx, 0px) + var(--fill, 0px))), var(--ny, 0px)); }
+  .bar .gamebox { display: flex; height: 58px; padding: 0 18px; gap: 16px; border-right: 2px solid #2a2a2a; }
+  .bar .diamond { transform: scale(0.86); }
+  .bar .gright { display: contents; }
+  /* Fixed widths so the bar doesn't change size as the inning and count change */
+  .bar .inning { width: 2.7em; text-align: center; font-size: 32px; }
+  .bar .count { width: 1.9em; text-align: center; font-size: 36px; }
+  .bar .outs { margin-top: 0; }
+  .bar .gamebox.final .diamond, .bar .gamebox.final .count, .bar .gamebox.final .outs { display: flex; visibility: hidden; }
+  .bar .sponsor.wrap { white-space: normal; }
+  .bar .sponsor.wrap #sponsorInner { display: block; text-align: center; line-height: 1.05; }
+  .bar .sponsor { flex: 1; width: auto; min-width: 0; height: 58px; border-top: 0; border-left: 2px solid var(--gold); }
+  /* Bar "Sponsor on top": a slim gold-edged tab across the top of the board */
+  .bug.bar.sptop { left: 50%; right: auto; transform: translate(-50%, var(--by, 0px)); }
+  .bar.sptop .sponsor { position: absolute; bottom: calc(100% + 3px); left: 0; width: 100%; min-width: 0; flex: none;
+    height: 36px; border: 0; border-top: 3px solid var(--gold); border-radius: 10px 10px 0 0; box-shadow: 0 -3px 12px rgba(0,0,0,0.5); }
+
+  /* ─── Two bottom tickers (same look and controls as the football overlay) ─── */
+  .ticker { --tk-h: var(--tk1-h, 38px); position: absolute; bottom: var(--tk1-off, var(--tk2-h, 38px)); left: 0; width: 1920px; height: var(--tk-h);
+    background: linear-gradient(180deg, #131320 0%, #08080e 100%); display: flex; align-items: center; overflow: hidden;
+    border-top: 2px solid; border-image: linear-gradient(90deg, rgba(60,65,80,0.5), var(--chrome-hi), var(--tgold), var(--chrome-hi), rgba(60,65,80,0.5)) 1;
+    box-shadow: inset 0 2px 8px rgba(255,255,255,0.04); }
+  .ticker::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent 10%, var(--gold-glow) 50%, transparent 90%); box-shadow: 0 0 12px var(--gold-glow); pointer-events: none; z-index: 5; }
+  .ticker::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent); pointer-events: none; z-index: 5; }
+  .ticker-content { flex: 1; overflow: hidden; display: flex; align-items: center; height: 100%; }
+  .ticker-label { background: linear-gradient(180deg, #1e1e34 0%, #12121e 50%, #0a0a14 100%); font-family: 'Orbitron', sans-serif; font-weight: 900; font-style: italic;
+    font-size: calc(var(--tk-h) * 0.474); letter-spacing: 1px; padding: 0 16px; height: 100%; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0;
+    border-right: 3px solid; border-image: linear-gradient(180deg, var(--chrome-hi), var(--tgold), rgba(0,0,0,0.5)) 1; position: relative; z-index: 2;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -1px 0 rgba(0,0,0,0.3); }
+  .ticker-label span { background: linear-gradient(180deg, #ffe88a 0%, #ffd960 25%, #c8a020 65%, #a07818 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 6px rgba(255,217,96,0.4)) drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
+  .ticker-label::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(255,255,255,0.02) 2px, rgba(255,255,255,0.02) 3px),
+      linear-gradient(180deg, rgba(255,255,255,0.08), transparent 40%, rgba(0,0,0,0.2)); }
+  .ticker-label::after { content: ''; position: absolute; top: 0; right: -3px; width: 16px; height: 100%; pointer-events: none;
+    background: linear-gradient(180deg, rgba(200,168,75,0.25), transparent 30%, transparent 70%, rgba(200,168,75,0.25)); }
+  .ticker-scroll { display: flex; white-space: nowrap; will-change: transform; transform: translate3d(0,0,0); backface-visibility: hidden; }
+  .ticker-item { color: #e8e8e8; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: calc(var(--tk-h) * 0.737); letter-spacing: 1px; padding: 0 30px; line-height: var(--tk-h); }
+  .ticker-sep { color: #ffd960; padding: 0 8px; font-size: calc(var(--tk-h) * 0.737); line-height: var(--tk-h); text-shadow: 0 0 8px rgba(255,217,96,0.5); }
+  @keyframes scroll-left { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-50%,0,0); } }
+  .ticker.ticker-lower { --tk-h: var(--tk2-h, 38px); bottom: 0; }
+  .ticker-lower .ticker-item { color: #f0c040; }
+  .ticker-lower .ticker-sep { color: #fff; text-shadow: 0 0 8px rgba(255,255,255,0.3); }
+  .ticker-lower .ticker-label span { background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: #fff; color: #fff;
+    filter: drop-shadow(0 0 6px rgba(255,255,255,0.35)) drop-shadow(0 1px 1px rgba(0,0,0,0.6)); }
+</style>
+</head>
+<body>
+<div class="bug" id="board">
+  <div class="main">
+    <div class="rows">
+      <div class="row away">
+        <div class="teambox"><div class="logo"><img id="awayLogo" src="" alt=""></div>
+        <div class="name"><span id="awayName">AWAY</span></div></div>
+        <div class="score" id="awayScore">0</div>
+      </div>
+      <div class="row home">
+        <div class="teambox"><div class="logo"><img id="homeLogo" src="" alt=""></div>
+        <div class="name"><span id="homeName">HOME</span></div></div>
+        <div class="score" id="homeScore">0</div>
+      </div>
+    </div>
+    <div class="gamebox" id="gamebox">
+      <div class="diamond"><div class="base" id="b3"></div><div class="base" id="b2"></div><div class="base" id="b1"></div></div>
+      <div class="gright"><div class="inning" id="inning"><span class="arr">▲</span>1</div><div class="count" id="count">0-0</div>
+        <div class="outs"><div class="out" id="o1"></div><div class="out" id="o2"></div></div></div>
+    </div>
+  </div>
+  <div class="sponsor off" id="sponsor"><span id="sponsorInner"><small>PRESENTED BY</small><span id="sponsorName"></span></span></div>
+</div>
+
+<div class="ticker" id="tickerBar"><div class="ticker-label"><span>BGSN</span></div><div class="ticker-content"><div class="ticker-scroll" id="tickerScroll"></div></div></div>
+<div class="ticker ticker-lower" id="ticker2Bar"><div class="ticker-label"><span id="ticker2DateTime"></span></div><div class="ticker-content"><div class="ticker-scroll" id="ticker2Scroll"></div></div></div>
+
+<script type="module">
+  import { subscribe } from './bsb-store.js?v=1';
+  import { withDefaults, setRankText, nameOffset } from './bsb-common.js?v=1';
+
+  const $ = id => document.getElementById(id);
+  let data = withDefaults({});
+
+  function render() {
+    const d = data;
+    document.documentElement.style.setProperty('--home', d.homeColor);
+    document.documentElement.style.setProperty('--away', d.awayColor);
+    $('board').classList.toggle('hidden', d.visible === false);
+    $('board').classList.toggle('bar', d.layout === 'bar');
+    $('board').classList.toggle('sptop', d.barSponsorTop === true);
+    const bs = Number(d.bugScale), board = $('board').style;
+    board.setProperty('--bs', bs >= 0.5 && bs <= 2 ? bs : 1);
+    board.setProperty('--bx', (Number(d.bugX) || 0) + 'px');
+    board.setProperty('--by', (Number(d.bugY) || 0) + 'px');
+    const ns = Number(d.nameSize);
+    nameFs = ns >= 16 && ns <= 60 ? ns : 34;
+    centerNames = d.barCenterNames === true;
+    for (const t of ['home', 'away']) {
+      setRankText($(t + 'Name'), d[t + 'Name']);
+      setScore(t, d[t + 'Score']);
+      const img = $(t + 'Logo');
+      if (img.getAttribute('src') !== (d[t + 'Logo'] || '')) img.setAttribute('src', d[t + 'Logo'] || '');
+      img.style.setProperty('--z', Number(d[t + 'LogoZoom']) || 1);
+      img.style.setProperty('--x', (Number(d[t + 'LogoX']) || 0) + 'px');
+      img.style.setProperty('--y', (Number(d[t + 'LogoY']) || 0) + 'px');
+      img.style.setProperty('--f', d[t + 'LogoFlip'] ? -1 : 1);
+      const nm = $(t + 'Name').parentElement;
+      nm.style.setProperty('--nx', nameOffset(d, t, 'X') + 'px');
+      nm.style.setProperty('--ny', nameOffset(d, t, 'Y') + 'px');
+    }
+    const fin = d.final === true;
+    $('gamebox').classList.toggle('final', fin);
+    if (fin) $('inning').textContent = 'FINAL';
+    else {
+      const a = document.createElement('span'); a.className = 'arr'; a.textContent = d.half === 'bot' ? '▼' : '▲';
+      $('inning').replaceChildren(a, document.createTextNode(String(Number(d.inning) || 1)));
+    }
+    $('count').textContent = (Number(d.balls) || 0) + '-' + (Number(d.strikes) || 0);
+    $('o1').classList.toggle('on', Number(d.outs) >= 1);
+    $('o2').classList.toggle('on', Number(d.outs) >= 2);
+    for (const b of [1, 2, 3]) $('b' + b).classList.toggle('on', d['on' + b] === true);
+    $('sponsor').classList.toggle('noPby', d.presentedBy === false);
+    setSponsors(d.sponsor);
+    renderTickers(d);
+    fitNames();
+  }
+
+  function setScore(t, v) {
+    const el = $(t + 'Score'), row = el.parentElement;
+    v = String(v ?? 0);
+    const prev = el.dataset.v;
+    if (prev === v) return;
+    el.dataset.v = v;
+    clearTimeout(el._t);
+    el.classList.remove('up'); row.classList.remove('flash');
+    const n = document.createElement('span'); n.className = 'new'; n.textContent = v;
+    if (prev === undefined || !(Number(v) > Number(prev))) { el.replaceChildren(n); return; }
+    const o = document.createElement('span'); o.className = 'old'; o.textContent = prev;
+    el.replaceChildren(o, n);
+    void el.offsetWidth;
+    el.classList.add('up'); row.classList.add('flash');
+    el._t = setTimeout(() => { o.remove(); el.classList.remove('up'); row.classList.remove('flash'); }, 1300);
+  }
+
+  // Both team boxes are sized to the longer name. The board widens for bigger names;
+  // only names too long for BOX_MAX shrink, together, so both rows match.
+  const BOX_MIN = 180, BOX_MAX = 560, NAME_LEFT = 76, NAME_PAD = 20, CENTER_ROOM = 64;
+  let nameFs = 34, centerNames = false;
+  function fitSponsor() {
+    const sp = $('sponsor');
+    sp.style.fontSize = ''; sp.classList.remove('wrap');
+    // Bar "Sponsor on top": every sponsor is 23px; only one too long for the tab shrinks so it isn't cut off
+    if ($('board').classList.contains('bar') && $('board').classList.contains('sptop')) {
+      for (let f = 23; f >= 8; f -= 1) { sp.style.fontSize = f + 'px'; if (sp.scrollWidth <= sp.clientWidth) break; }
+      return;
+    }
+    for (let f = 34; sp.scrollWidth > sp.clientWidth && f > 14; f -= 1) sp.style.fontSize = (f - 1) + 'px';
+    if (sp.scrollWidth > sp.clientWidth && $('board').classList.contains('bar')) {
+      sp.classList.add('wrap');
+      for (let f = 22; f >= 8; f -= 1) {
+        sp.style.fontSize = f + 'px';
+        if (sp.scrollWidth <= sp.clientWidth && $('sponsorInner').offsetHeight <= sp.clientHeight - 6) break;
+      }
+    }
+  }
+
+  function fitNames() {
+    const boxes = [$('homeName').parentElement, $('awayName').parentElement];
+    const bar = $('board').classList.contains('bar');
+    const widest = () => Math.max(...boxes.map(b => b.scrollWidth));
+    const centered = bar && centerNames;
+    const nxOf = b => parseFloat(b.style.getPropertyValue('--nx')) || 0;
+    const needOf = b => NAME_LEFT + (centered ? CENTER_ROOM : Math.max(0, nxOf(b))) + (bar ? widest() : b.scrollWidth) + NAME_PAD;
+    const need = () => Math.max(...boxes.map(needOf));
+    let fs = nameFs;
+    const apply = () => boxes.forEach(b => b.style.fontSize = fs + 'px');
+    apply();
+    while (need() > BOX_MAX && fs > 16) { fs -= 1; apply(); }
+    const w = Math.max(BOX_MIN, Math.min(BOX_MAX, Math.ceil(need())));
+    document.querySelectorAll('.teambox').forEach(tb => tb.style.width = w + 'px');
+    document.querySelectorAll('.row, .rows').forEach(r => r.style.setProperty('--tb', w + 'px'));
+    // Bar: the shorter name moves over by the width difference, so equal Name X nudges give equal gaps to the score
+    const wmax = widest();
+    boxes.forEach(b => b.style.setProperty('--fill', (wmax - b.scrollWidth) + 'px'));
+    // Bar "Center names": each name sits halfway between its logo's inner edge and the score; Name X nudges from there
+    if (centered) boxes.forEach(b => {
+      const tb = b.parentElement, home = !!tb.closest('.home');
+      const r = tb.getBoundingClientRect(), k = r.width / tb.offsetWidth || 1;
+      const img = tb.querySelector('.logo img'), ir = img.getBoundingClientRect();
+      const edge = ir.width ? Math.min(tb.offsetWidth, Math.max(0, (home ? r.right - ir.left : ir.right - r.left) / k)) : 0;
+      const fit = x => Math.max(0, Math.min(x, tb.offsetWidth - NAME_PAD - b.scrollWidth));
+      const left = fit(fit((edge + tb.offsetWidth - b.scrollWidth) / 2) + nxOf(b));
+      b.style.setProperty('--fill', (left - NAME_LEFT - nxOf(b)) + 'px');
+    });
+    fitSponsor();
+  }
+
+  // ─── Tickers (ported from the football overlay) ───
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const splitItems = s => String(s || '').split('|').map(t => t.trim()).filter(Boolean);
+  const itemsHtml = list => list.map(t => `<span class="ticker-item">${esc(t)}</span><span class="ticker-sep">&#9670;</span>`).join('');
+  function fillTicker(el, items, speed, shift) {
+    const sig = items.join('|');
+    if (el.dataset.tickerSig === sig) { applyTickerSpeed(el, speed, shift); return; }
+    el.dataset.tickerSig = sig; el.dataset.anim = '';
+    if (!items.length) { el.innerHTML = ''; el.style.animation = 'none'; return; }
+    // Repeat items until one set is wider than the screen, then double it for a seamless loop
+    let set = [...items];
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;';
+    probe.innerHTML = itemsHtml(set);
+    el.parentNode.appendChild(probe);
+    while (probe.scrollWidth < 1920 && set.length < items.length * 20) { set = set.concat(items); probe.innerHTML = itemsHtml(set); }
+    probe.remove();
+    el.innerHTML = itemsHtml([...set, ...set]);
+    applyTickerSpeed(el, speed, shift);
+  }
+  function applyTickerSpeed(el, speed, shift) {
+    requestAnimationFrame(() => {
+      if (!(speed > 0)) return setStatic(el, Number(shift) || 0);
+      const halfW = el.scrollWidth / 2;
+      if (halfW > 0) setAnimation(el, halfW / speed, halfW);
+    });
+  }
+  // Only restart the crawl when its duration changes, and keep the current position when it does
+  function setAnimation(el, durSec, halfW) {
+    const anim = `scroll-left ${durSec}s linear infinite`;
+    if (el.dataset.anim === anim) return;
+    let offsetPx = 0;
+    try {
+      const prev = el.getAnimations ? el.getAnimations()[0] : null;
+      const prevHalfW = Number(el.dataset.halfW) || 0;
+      if (prev && prevHalfW > 0 && prev.currentTime != null) {
+        const prevDur = Number(prev.effect.getTiming().duration) / 1000;
+        if (prevDur > 0) offsetPx = prevHalfW * (((Number(prev.currentTime) / 1000) % prevDur) / prevDur);
+      }
+    } catch (e) { offsetPx = 0; }
+    el.dataset.anim = anim; el.dataset.halfW = halfW;
+    el.style.transform = ''; el.style.animation = anim;
+    if (offsetPx > 0) {
+      try { const next = el.getAnimations()[0]; if (next) next.currentTime = Math.min(offsetPx / halfW, 1) * durSec * 1000; } catch (e) {}
+    }
+  }
+  // Speed 0 parks the ticker at a manual left/right offset
+  function setStatic(el, shiftPx) {
+    const key = 'static:' + shiftPx;
+    if (el.dataset.anim === key) return;
+    el.dataset.anim = key; el.style.animation = 'none'; el.style.transform = 'translate3d(' + shiftPx + 'px,0,0)';
+  }
+  const numIn = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def; };
+  function renderTickers(d) {
+    const root = document.documentElement.style;
+    const h1 = numIn(d.tickerSize1, 20, 90, 38), h2 = numIn(d.tickerSize2, 20, 90, 38);
+    const on1 = d.ticker1On !== false, on2 = d.ticker2On !== false;
+    root.setProperty('--tk1-h', h1 + 'px'); root.setProperty('--tk2-h', h2 + 'px');
+    root.setProperty('--tk1-off', on2 ? h2 + 'px' : '0px');
+    $('tickerBar').style.display = on1 ? '' : 'none';
+    $('ticker2Bar').style.display = on2 ? '' : 'none';
+    // Scoreboard sits 20px above whichever tickers are showing
+    const stack = (on1 ? h1 : 0) + (on2 ? h2 : 0);
+    root.setProperty('--bug-b', (stack ? stack + 20 : 60) + 'px');
+    fillTicker($('tickerScroll'), splitItems(d.ticker1), numIn(d.tickerSpeed1, 0, 120, 35), numIn(d.tickerShift1, -2000, 2000, 0));
+    fillTicker($('ticker2Scroll'), splitItems(d.ticker2), numIn(d.tickerSpeed2, 0, 120, 33), numIn(d.tickerShift2, -2000, 2000, 0));
+  }
+  function updateDateTime() {
+    const now = new Date();
+    const p2 = n => String(n).padStart(2, '0');
+    let h = now.getHours(); const ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+    $('ticker2DateTime').textContent = p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '-' + String(now.getFullYear()).slice(-2) + ' ' + h + ':' + p2(now.getMinutes()) + ' ' + ampm;
+  }
+  updateDateTime(); setInterval(updateDateTime, 30000);
+
+  // ─── Sponsor: separate with | and they take turns every 15 seconds ───
+  let sponsors = [], spIdx = 0, spTimer = null;
+  function setSponsors(raw) {
+    const list = splitItems(raw);
+    $('sponsor').classList.toggle('off', !list.length);
+    $('board').classList.toggle('nosp', !list.length);
+    if (list.join('|') === sponsors.join('|')) return;
+    sponsors = list; spIdx = 0;
+    const el = $('sponsorInner'), name = $('sponsorName'); name.textContent = list[0] || ''; el.style.opacity = 1;
+    clearInterval(spTimer); spTimer = null;
+    if (list.length > 1) spTimer = setInterval(() => {
+      el.style.opacity = 0;
+      setTimeout(() => { spIdx = (spIdx + 1) % sponsors.length; name.textContent = sponsors[spIdx] || ''; fitSponsor(); el.style.opacity = 1; }, 500);
+    }, 15000);
+  }
+
+  subscribe(d => { data = withDefaults(d); render(); }, err => console.warn(err));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
+  ['homeLogo', 'awayLogo'].forEach(id => $(id).addEventListener('load', fitNames));
+  render();
+</script>
+</body>
+</html>
