@@ -293,6 +293,7 @@
   // ─── Game buttons. Each one remembers what it changed, so UNDO can put it back ───
   const undo = [];
   function act(ch) {
+    if (!loaded) return;
     const keys = Object.keys(ch).filter(k => d[k] !== ch[k]);
     if (!keys.length) return;
     undo.push(Object.fromEntries(keys.map(k => [k, d[k]])));
