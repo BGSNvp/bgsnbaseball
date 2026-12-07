@@ -272,9 +272,12 @@
 
   const $ = id => document.getElementById(id);
   let d = withDefaults({});
+  // Ignore taps until the live game has loaded, so +1 can't save over the real score
+  let loaded = false;
 
   const status = (ok, msg) => { $('status').textContent = msg; $('status').classList.toggle('bad', !ok); };
   function put(partial) {
+    if (!loaded) return;
     Object.assign(d, partial);
     render();
     save(partial).then(() => status(true, 'Connected'), e => status(false, configured ? 'Save failed' : 'Firebase not set up'));
@@ -484,7 +487,7 @@
   }
 
   if (!configured) status(false, 'Firebase not set up');
-  subscribe(data => { d = withDefaults(data); render(); status(true, 'Connected'); }, () => status(false, configured ? 'Offline' : 'Firebase not set up'));
+  subscribe(data => { d = withDefaults(data); loaded = true; render(); status(true, 'Connected'); }, () => status(false, configured ? 'Offline' : 'Firebase not set up'));
   render();
 </script>
 </body>
