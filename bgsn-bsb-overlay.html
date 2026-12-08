@@ -72,16 +72,15 @@
   .base { position: absolute; width: 22px; height: 22px; transform: rotate(45deg); border: 2px solid #8f949b; background: #1c1c1c; box-sizing: border-box; }
   .base.on { background: var(--gold); border-color: #fff; box-shadow: 0 0 8px rgba(255,204,0,0.7); }
   #b2 { left: 27px; top: 4px; } #b1 { left: 50px; top: 27px; } #b3 { left: 4px; top: 27px; }
-  .gright { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .inning { font: 700 34px 'Oswald', sans-serif; line-height: 1.1; color: var(--gold); letter-spacing: 1px; white-space: nowrap; }
-  .inning .arr { font-size: 0.6em; position: relative; top: -0.15em; margin-right: 2px; }
-  .count { font: 900 32px 'Roboto Condensed', sans-serif; line-height: 1; white-space: nowrap; }
-  .outs { display: flex; gap: 7px; margin-top: 4px; }
-  .out { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #8f949b; box-sizing: border-box; }
-  .out.on { background: #ff4d4d; border-color: #fff; }
+  .gleft, .gright { display: flex; flex-direction: column; align-items: center; }
+  .gright { gap: 2px; }
+  .inning { font: 700 38px 'Oswald', sans-serif; line-height: 1; color: var(--gold); letter-spacing: 1px; white-space: nowrap; }
+  .inning .arr { font-size: 0.75em; position: relative; top: -0.15em; margin-right: 2px; }
+  .count, .outs { font: 700 34px 'Oswald', sans-serif; line-height: 1.1; color: #fff; letter-spacing: 1px; white-space: nowrap; }
   /* FINAL: only the word FINAL shows */
   .gamebox.final { grid-template-columns: 1fr; }
   .gamebox.final .diamond, .gamebox.final .count, .gamebox.final .outs { display: none; }
+  #board:not(.bar) .gamebox.final .gright { display: none; }
 
   .sponsor { background: #0b0b0b; border-top: 2px solid var(--gold); padding: 0 12px; height: 46px; box-sizing: border-box;
     display: flex; align-items: center; font: 900 34px/1 'Roboto Condensed', sans-serif;
@@ -105,11 +104,12 @@
   .bar .home .name { left: auto; right: 76px; flex-direction: row-reverse; transform: translate(calc(-1 * (var(--nx, 0px) + var(--fill, 0px))), var(--ny, 0px)); }
   .bar .gamebox { display: flex; height: 58px; padding: 0 18px; gap: 16px; border-right: 2px solid #2a2a2a; }
   .bar .diamond { transform: scale(0.86); }
-  .bar .gright { display: contents; }
+  .bar .gleft, .bar .gright { display: contents; }
   /* Fixed widths so the bar doesn't change size as the inning and count change */
-  .bar .inning { width: 2.7em; text-align: center; font-size: 32px; }
-  .bar .count { width: 1.9em; text-align: center; font-size: 36px; }
-  .bar .outs { margin-top: 0; }
+  .bar .inning { width: 2.7em; text-align: center; font-size: 32px; line-height: 1.1; }
+  .bar .inning .arr { font-size: 0.6em; }
+  .bar .count { width: 1.6em; text-align: center; font-size: 40px; }
+  .bar .outs { width: 3.4em; text-align: center; font-size: 28px; }
   .bar .gamebox.final .diamond, .bar .gamebox.final .count, .bar .gamebox.final .outs { display: flex; visibility: hidden; }
   .bar .sponsor.wrap { white-space: normal; }
   .bar .sponsor.wrap #sponsorInner { display: block; text-align: center; line-height: 1.05; }
@@ -167,9 +167,9 @@
       </div>
     </div>
     <div class="gamebox" id="gamebox">
-      <div class="diamond"><div class="base" id="b3"></div><div class="base" id="b2"></div><div class="base" id="b1"></div></div>
-      <div class="gright"><div class="inning" id="inning"><span class="arr">▲</span>1</div><div class="count" id="count">0-0</div>
-        <div class="outs"><div class="out" id="o1"></div><div class="out" id="o2"></div></div></div>
+      <div class="gleft"><div class="diamond"><div class="base" id="b3"></div><div class="base" id="b2"></div><div class="base" id="b1"></div></div>
+        <div class="inning" id="inning"><span class="arr">▲</span>1</div></div>
+      <div class="gright"><div class="count" id="count">0-0</div><div class="outs" id="outs">0 OUTS</div></div>
     </div>
   </div>
   <div class="sponsor off" id="sponsor"><span id="sponsorInner"><small>PRESENTED BY</small><span id="sponsorName"></span></span></div>
@@ -220,8 +220,8 @@
       $('inning').replaceChildren(a, document.createTextNode(String(Number(d.inning) || 1)));
     }
     $('count').textContent = (Number(d.balls) || 0) + '-' + (Number(d.strikes) || 0);
-    $('o1').classList.toggle('on', Number(d.outs) >= 1);
-    $('o2').classList.toggle('on', Number(d.outs) >= 2);
+    const outs = Number(d.outs) || 0;
+    $('outs').textContent = outs + (outs === 1 ? ' OUT' : ' OUTS');
     for (const b of [1, 2, 3]) $('b' + b).classList.toggle('on', d['on' + b] === true);
     $('sponsor').classList.toggle('noPby', d.presentedBy === false);
     setSponsors(d.sponsor);
