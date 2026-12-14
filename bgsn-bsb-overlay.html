@@ -169,7 +169,7 @@
     <div class="gamebox" id="gamebox">
       <div class="gleft"><div class="diamond"><div class="base" id="b3"></div><div class="base" id="b2"></div><div class="base" id="b1"></div></div>
         <div class="inning" id="inning"><span class="arr">▲</span>1</div></div>
-      <div class="gright"><div class="count" id="count">0-0</div><div class="outs" id="outs">0 OUTS</div></div>
+      <div class="gright"><div class="count" id="count">0-0</div><div class="outs" id="outs">0 OUT</div></div>
     </div>
   </div>
   <div class="sponsor off" id="sponsor"><span id="sponsorInner"><small>PRESENTED BY</small><span id="sponsorName"></span></span></div>
@@ -221,7 +221,7 @@
     }
     $('count').textContent = (Number(d.balls) || 0) + '-' + (Number(d.strikes) || 0);
     const outs = Number(d.outs) || 0;
-    $('outs').textContent = outs + (outs === 1 ? ' OUT' : ' OUTS');
+    $('outs').textContent = outs + ' OUT';
     for (const b of [1, 2, 3]) $('b' + b).classList.toggle('on', d['on' + b] === true);
     $('sponsor').classList.toggle('noPby', d.presentedBy === false);
     setSponsors(d.sponsor);
