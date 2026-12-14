@@ -91,8 +91,9 @@
   .sponsor.noPby small { display: none; }
 
   /* ─── Bar layout: one floating row above the tickers (away | inning, bases, count, outs | home, mirrored | sponsor) ─── */
-  .bug.bar { left: 2.5%; right: 2.5%; display: flex; transform: translateY(var(--by, 0px)); }
-  .bug.bar.nosp { left: 50%; right: auto; transform: translate(-50%, var(--by, 0px)); }
+  /* Bar with the sponsor beside it fills 95% of the screen; above 100% size it stays 95% wide and the contents grow instead of running off the edges */
+  .bug.bar { left: 50%; right: auto; width: calc(95% / max(var(--bs, 1), 1)); display: flex; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); transform-origin: center bottom; }
+  .bug.bar.nosp { left: 50%; right: auto; width: auto; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); }
   .bar .main { display: flex; flex: none; }
   .bar .rows { display: contents; }
   .bar .away { order: 1; } .bar .gamebox { order: 2; } .bar .home { order: 3; }
@@ -114,10 +115,10 @@
   .bar .sponsor.wrap { white-space: normal; }
   .bar .sponsor.wrap #sponsorInner { display: block; text-align: center; line-height: 1.05; }
   .bar .sponsor { flex: 1; width: auto; min-width: 0; height: 58px; border-top: 0; border-left: 2px solid var(--gold); }
-  /* Bar "Sponsor on top": a slim gold-edged tab across the top of the board */
-  .bug.bar.sptop { left: 50%; right: auto; transform: translate(-50%, var(--by, 0px)); }
+  /* Bar "Sponsor on top": a gold-edged tab across the top of the board, 8px above and below the letters at the Top sponsor size */
+  .bug.bar.sptop { left: 50%; right: auto; width: auto; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); }
   .bar.sptop .sponsor { position: absolute; bottom: calc(100% + 3px); left: 0; width: 100%; min-width: 0; flex: none;
-    height: 36px; border: 0; border-top: 3px solid var(--gold); border-radius: 10px 10px 0 0; box-shadow: 0 -3px 12px rgba(0,0,0,0.5); }
+    height: calc(var(--spcap, 16px) + 2 * 8px + 3px); border: 0; border-top: 3px solid var(--gold); border-radius: 10px 10px 0 0; box-shadow: 0 -3px 12px rgba(0,0,0,0.5); }
 
   /* ─── Two bottom tickers (same look and controls as the football overlay) ─── */
   .ticker { --tk-h: var(--tk1-h, 38px); position: absolute; bottom: var(--tk1-off, var(--tk2-h, 38px)); left: 0; width: 1920px; height: var(--tk-h);
@@ -179,8 +180,8 @@
 <div class="ticker ticker-lower" id="ticker2Bar"><div class="ticker-label"><span id="ticker2DateTime"></span></div><div class="ticker-content"><div class="ticker-scroll" id="ticker2Scroll"></div></div></div>
 
 <script type="module">
-  import { subscribe } from './bsb-store.js?v=1';
-  import { withDefaults, setRankText, nameOffset } from './bsb-common.js?v=1';
+  import { subscribe } from './bsb-store.js?v=2';
+  import { withDefaults, setRankText, nameOffset, viewVal, bugScaleOf } from './bsb-common.js?v=2';
 
   const $ = id => document.getElementById(id);
   let data = withDefaults({});
@@ -192,11 +193,14 @@
     $('board').classList.toggle('hidden', d.visible === false);
     $('board').classList.toggle('bar', d.layout === 'bar');
     $('board').classList.toggle('sptop', d.barSponsorTop === true);
-    const bs = Number(d.bugScale), board = $('board').style;
-    board.setProperty('--bs', bs >= 0.5 && bs <= 2 ? bs : 1);
+    const sts = Number(d.barSponsorSize);
+    spTopFs = sts >= 14 && sts <= 44 ? sts : 23;
+    const board = $('board').style;
+    board.setProperty('--spcap', Math.round(spTopFs * 0.71) + 'px');
+    board.setProperty('--bs', bugScaleOf(d));
     board.setProperty('--bx', (Number(d.bugX) || 0) + 'px');
-    board.setProperty('--by', (Number(d.bugY) || 0) + 'px');
-    const ns = Number(d.nameSize);
+    board.setProperty('--by', (Number(viewVal(d, 'bugY')) || 0) + 'px');
+    const ns = Number(viewVal(d, 'nameSize'));
     nameFs = ns >= 16 && ns <= 60 ? ns : 34;
     centerNames = d.barCenterNames === true;
     for (const t of ['home', 'away']) {
@@ -204,10 +208,10 @@
       setScore(t, d[t + 'Score']);
       const img = $(t + 'Logo');
       if (img.getAttribute('src') !== (d[t + 'Logo'] || '')) img.setAttribute('src', d[t + 'Logo'] || '');
-      img.style.setProperty('--z', Number(d[t + 'LogoZoom']) || 1);
-      img.style.setProperty('--x', (Number(d[t + 'LogoX']) || 0) + 'px');
-      img.style.setProperty('--y', (Number(d[t + 'LogoY']) || 0) + 'px');
-      img.style.setProperty('--f', d[t + 'LogoFlip'] ? -1 : 1);
+      img.style.setProperty('--z', Number(viewVal(d, t + 'LogoZoom')) || 1);
+      img.style.setProperty('--x', (Number(viewVal(d, t + 'LogoX')) || 0) + 'px');
+      img.style.setProperty('--y', (Number(viewVal(d, t + 'LogoY')) || 0) + 'px');
+      img.style.setProperty('--f', viewVal(d, t + 'LogoFlip') === true ? -1 : 1);
       const nm = $(t + 'Name').parentElement;
       nm.style.setProperty('--nx', nameOffset(d, t, 'X') + 'px');
       nm.style.setProperty('--ny', nameOffset(d, t, 'Y') + 'px');
@@ -249,13 +253,13 @@
   // Both team boxes are sized to the longer name. The board widens for bigger names;
   // only names too long for BOX_MAX shrink, together, so both rows match.
   const BOX_MIN = 180, BOX_MAX = 560, NAME_LEFT = 76, NAME_PAD = 20, CENTER_ROOM = 64;
-  let nameFs = 34, centerNames = false;
+  let nameFs = 34, centerNames = false, spTopFs = 23;
   function fitSponsor() {
     const sp = $('sponsor');
     sp.style.fontSize = ''; sp.classList.remove('wrap');
-    // Bar "Sponsor on top": every sponsor is 23px; only one too long for the tab shrinks so it isn't cut off
+    // Bar "Sponsor on top": every sponsor uses the Top sponsor size; only one too long for the tab shrinks so it isn't cut off
     if ($('board').classList.contains('bar') && $('board').classList.contains('sptop')) {
-      for (let f = 23; f >= 8; f -= 1) { sp.style.fontSize = f + 'px'; if (sp.scrollWidth <= sp.clientWidth) break; }
+      for (let f = spTopFs; f >= 8; f -= 1) { sp.style.fontSize = f + 'px'; if (sp.scrollWidth <= sp.clientWidth) break; }
       return;
     }
     for (let f = 34; sp.scrollWidth > sp.clientWidth && f > 14; f -= 1) sp.style.fontSize = (f - 1) + 'px';
