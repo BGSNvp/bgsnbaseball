@@ -109,14 +109,19 @@
   .bar .name { transform: translate(calc(var(--nx, 0px) + var(--fill, 0px)), var(--ny, 0px)); }
   .bar .home .name { left: auto; right: 76px; flex-direction: row-reverse; transform: translate(calc(-1 * (var(--nx, 0px) + var(--fill, 0px))), var(--ny, 0px)); }
   .bar .gamebox { display: flex; height: 58px; padding: 0 18px; gap: 16px; border-right: 2px solid #2a2a2a; }
-  .bar .diamond { transform: scale(0.86); }
+  .bar .diamond { transform: scale(0.86); margin: 0 -5px; }
   .bar .gleft, .bar .gright { display: contents; }
   /* Fixed widths so the bar doesn't change size as the inning and count change */
-  .bar .inning { width: 2.7em; text-align: center; font-size: 32px; line-height: 1.1; }
+  .bar .inning { width: 1.8em; text-align: center; font-size: 32px; line-height: 1.1; }
   .bar .inning .arr { font-size: 0.6em; }
   .bar .count { width: 1.6em; text-align: center; font-size: 40px; }
   .bar .outs { width: 2.9em; text-align: center; font-size: 40px; }
   .bar .gamebox.final .diamond, .bar .gamebox.final .count, .bar .gamebox.final .outs { display: flex; visibility: hidden; }
+  /* FINAL is wider than the inning slot, so it is shown centered across the whole box while the slots keep their widths */
+  .bar .gamebox.final { position: relative; }
+  .bar .gamebox.final .inning { visibility: hidden; }
+  .bar .gamebox.final::after { content: 'FINAL'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font: 700 32px 'Oswald', sans-serif; letter-spacing: 1px; color: var(--gold); }
   .bar .sponsor.wrap { white-space: normal; }
   .bar .sponsor.wrap #sponsorInner { display: block; text-align: center; line-height: 1.05; }
   .bar .sponsor { flex: 1; width: auto; min-width: 0; height: 58px; border-top: 0; border-left: 2px solid var(--gold); }
