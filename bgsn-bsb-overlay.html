@@ -7,8 +7,9 @@
 <style>
   :root { --home: #1a6fc4; --away: #c41a1a; --gold: #ffcc00; --tgold: #ffd960; --chrome-hi: #e8ecf4; --gold-glow: rgba(255,217,96,0.6); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  /* Fixed 1920x1080 frame: tickers and scoreboard are placed in it no matter how big the OBS source is */
-  body { position: relative; width: 1920px; height: 1080px; background: transparent; overflow: hidden; font-family: 'Roboto Condensed', sans-serif; color: #fff; }
+  /* Fixed 1920x1080 frame: tickers and scoreboard are placed in it; fitFrame() scales it into the page as a centered 16:9 picture */
+  html { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { position: relative; width: 1920px; height: 1080px; background: transparent; overflow: hidden; transform-origin: 0 0; font-family: 'Roboto Condensed', sans-serif; color: #fff; }
 
   /* ESPN-style stacked corner bug, bottom-left */
   .bug { position: absolute; left: 60px; bottom: var(--bug-b, 96px); box-shadow: 0 4px 18px rgba(0,0,0,0.65); transition: opacity 0.4s;
@@ -408,6 +409,14 @@
       setTimeout(() => { spIdx = (spIdx + 1) % sponsors.length; name.textContent = sponsors[spIdx] || ''; fitSponsor(); el.style.opacity = 1; }, 500);
     }, 15000);
   }
+
+  // Whatever page size the YoloBox (or OBS) gives the overlay, show the 1920x1080 frame as the largest centered 16:9 picture that fits
+  const fitFrame = () => {
+    const W = innerWidth, H = innerHeight, s = Math.min(W / 1920, H / 1080) || 1;
+    document.body.style.transform = 'translate(' + (W - 1920 * s) / 2 + 'px, ' + (H - 1080 * s) / 2 + 'px) scale(' + s + ')';
+  };
+  addEventListener('resize', fitFrame);
+  fitFrame();
 
   subscribe(d => { data = withDefaults(d); render(); }, err => console.warn(err));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
