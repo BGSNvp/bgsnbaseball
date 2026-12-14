@@ -91,8 +91,9 @@
   .sponsor.noPby small { display: none; }
 
   /* ─── Bar layout: one floating row above the tickers (away | inning, bases, count, outs | home, mirrored | sponsor) ─── */
-  .bug.bar { left: 2.5%; right: 2.5%; display: flex; transform: translateY(var(--by, 0px)) scale(var(--bs, 1)); transform-origin: center bottom; }
-  .bug.bar.nosp { left: 50%; right: auto; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); }
+  /* Bar with the sponsor beside it fills 95% of the screen; above 100% size it stays 95% wide and the contents grow instead of running off the edges */
+  .bug.bar { left: 50%; right: auto; width: calc(95% / max(var(--bs, 1), 1)); display: flex; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); transform-origin: center bottom; }
+  .bug.bar.nosp { left: 50%; right: auto; width: auto; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); }
   .bar .main { display: flex; flex: none; }
   .bar .rows { display: contents; }
   .bar .away { order: 1; } .bar .gamebox { order: 2; } .bar .home { order: 3; }
@@ -115,7 +116,7 @@
   .bar .sponsor.wrap #sponsorInner { display: block; text-align: center; line-height: 1.05; }
   .bar .sponsor { flex: 1; width: auto; min-width: 0; height: 58px; border-top: 0; border-left: 2px solid var(--gold); }
   /* Bar "Sponsor on top": a gold-edged tab across the top of the board, 8px above and below the letters at the Top sponsor size */
-  .bug.bar.sptop { left: 50%; right: auto; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); }
+  .bug.bar.sptop { left: 50%; right: auto; width: auto; transform: translate(-50%, var(--by, 0px)) scale(var(--bs, 1)); }
   .bar.sptop .sponsor { position: absolute; bottom: calc(100% + 3px); left: 0; width: 100%; min-width: 0; flex: none;
     height: calc(var(--spcap, 16px) + 2 * 8px + 3px); border: 0; border-top: 3px solid var(--gold); border-radius: 10px 10px 0 0; box-shadow: 0 -3px 12px rgba(0,0,0,0.5); }
 
