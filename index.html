@@ -42,6 +42,7 @@
   label { font-weight: 700; }
   textarea { width: 100%; font-family: inherit; font-size: 17px; font-weight: 700; padding: 4px 6px; border-radius: 6px; border: 2px solid #59607a; background: #000; color: #fff; resize: vertical; }
   .pos { font: 700 16px 'Orbitron', sans-serif; color: #fff; white-space: nowrap; }
+  .vtag { color: #ffd960; }
   .val { font-family: 'Orbitron', sans-serif; font-size: 18px; min-width: 64px; text-align: center; }
   .lbl { min-width: 48px; }
   .stat { border-left: 5px solid; border-radius: 4px; padding: 1px 6px; margin: 3px 0; }
@@ -171,8 +172,9 @@
   </section>
 
   <section class="pink wide">
-    <h2>Teams</h2>
+    <h2>Teams <span class="vtag" data-viewname></span></h2>
     <div class="note">Logo and Name ◀ ▶ ▲ ▼ buttons move them anywhere inside the team box. Flip mirrors the logo. Reset puts it back to normal.</div>
+    <div class="note">Corner and Bar each keep their own logo position, zoom and flip, name position, and name size, for each team. Pick CORNER or BAR first, then adjust. Bar starts from the Corner settings until you change it.</div>
     <div class="note">Type a rank with # before or after the name (like "#3 TROJANS" or "TROJANS #3"). The number shows in gold without the #.</div>
     <div class="cols">
       <div class="team" data-team="away"><h3 class="awayH">AWAY</h3>
@@ -180,7 +182,7 @@
         <div class="row"><label>Color</label><input type="color" id="awayColor"><input type="text" id="awayColorHex" class="hex" placeholder="#RRGGBB" autocomplete="off" spellcheck="false"></div>
         <div class="row"><img class="logo-prev" id="awayLogoPrev" alt="" style="visibility:hidden"><input type="file" id="awayLogoFile" accept="image/*" style="font-size:16px;max-width:100%"></div>
         <div class="row"><button data-zoom="away:-0.1">Logo −</button><button data-zoom="away:0.1">Logo +</button><button data-clearlogo="away">Remove logo</button></div>
-        <div class="row"><label>Logo</label><button data-logomove="away:X:-2">◀</button><button data-logomove="away:X:2">▶</button><button data-logomove="away:Y:-2">▲</button><button data-logomove="away:Y:2">▼</button><button data-logoflip="away">Flip</button><button data-logoreset="away">Reset</button></div>
+        <div class="row"><label>Logo</label><button data-logomove="away:X:-2">◀</button><button data-logomove="away:X:2">▶</button><button data-logomove="away:Y:-2">▲</button><button data-logomove="away:Y:2">▼</button><button data-logoflip="away">Flip</button><button data-logoreset="away">Reset</button><span class="pos" id="awayLogoPos">X 0 · Y 0</span></div>
         <div class="row"><label>Name</label><button data-namemove="away:X:-4">◀</button><button data-namemove="away:X:4">▶</button><button data-namemove="away:Y:-2">▲</button><button data-namemove="away:Y:2">▼</button><button data-namereset="away">Reset</button><span class="pos" id="awayNamePos">X 0 · Y 0</span></div>
       </div>
       <div class="team" data-team="home"><h3 class="homeH">HOME</h3>
@@ -188,7 +190,7 @@
         <div class="row"><label>Color</label><input type="color" id="homeColor"><input type="text" id="homeColorHex" class="hex" placeholder="#RRGGBB" autocomplete="off" spellcheck="false"></div>
         <div class="row"><img class="logo-prev" id="homeLogoPrev" alt="" style="visibility:hidden"><input type="file" id="homeLogoFile" accept="image/*" style="font-size:16px;max-width:100%"></div>
         <div class="row"><button data-zoom="home:-0.1">Logo −</button><button data-zoom="home:0.1">Logo +</button><button data-clearlogo="home">Remove logo</button></div>
-        <div class="row"><label>Logo</label><button data-logomove="home:X:-2">◀</button><button data-logomove="home:X:2">▶</button><button data-logomove="home:Y:-2">▲</button><button data-logomove="home:Y:2">▼</button><button data-logoflip="home">Flip</button><button data-logoreset="home">Reset</button></div>
+        <div class="row"><label>Logo</label><button data-logomove="home:X:-2">◀</button><button data-logomove="home:X:2">▶</button><button data-logomove="home:Y:-2">▲</button><button data-logomove="home:Y:2">▼</button><button data-logoflip="home">Flip</button><button data-logoreset="home">Reset</button><span class="pos" id="homeLogoPos">X 0 · Y 0</span></div>
         <div class="row"><label>Name</label><button data-namemove="home:X:-4">◀</button><button data-namemove="home:X:4">▶</button><button data-namemove="home:Y:-2">▲</button><button data-namemove="home:Y:2">▼</button><button data-namereset="home">Reset</button><span class="pos" id="homeNamePos">X 0 · Y 0</span></div>
       </div>
     </div>
@@ -197,7 +199,9 @@
     <div class="row"><label class="lbl">Center names</label><button data-barcenter="on">ON</button><button data-barcenter="off">OFF</button></div>
     <div class="note">Bar only. ON puts each name halfway between its logo and the score. Name arrows nudge from there. Corner is unchanged.</div>
     <div class="row"><label class="lbl">Sponsor on top</label><button data-barsptop="on">ON</button><button data-barsptop="off">OFF</button></div>
-    <div class="note">Bar only. ON moves the sponsor to a tab on top of the board, across the top of the board, with sponsors at size 23. Corner is unchanged.</div>
+    <div class="note">Bar only. ON moves the sponsor to a tab across the top of the board. Corner is unchanged.</div>
+    <div class="row"><label class="lbl">Top sponsor size</label><button data-sptopsize="-1">−</button><span class="val" id="spTopSizeV">23</span><button data-sptopsize="1">+</button><button id="spTopSizeReset">Reset</button></div>
+    <div class="note">Bar with Sponsor on top only. Text size of the sponsor tab (normal is 23). The tab grows to fit. A sponsor too long for the tab shrinks to fit.</div>
   </section>
 
   <section class="gold wide">
@@ -226,12 +230,12 @@
   </section>
 
   <section class="wide">
-    <h2>Sponsor &amp; Display</h2>
+    <h2>Sponsor &amp; Display <span class="vtag" data-viewname></span></h2>
     <div class="row"><label>Sponsor</label><input type="text" id="sponsor" maxlength="200" style="flex:1" placeholder="leave empty to hide"></div>
     <div class="note">More than one sponsor? Separate them with | (like "Smith Dental | Joe's Pizza"). They take turns every 15 seconds.</div>
     <div class="row"><label>Presented by</label><button data-pby="on">SHOW</button><button data-pby="off">HIDE</button></div>
     <div class="row"><button id="toggleShow" class="big">HIDE SCOREBOARD</button></div>
-    <div class="note">Scoreboard size and spot. It grows from its bottom-left corner. Single arrows move 10, double arrows move 100.</div>
+    <div class="note">Scoreboard size and spot, saved separately for Corner and Bar. Corner grows from its bottom-left corner; Bar stays centered and grows from its bottom middle, so only ▲ ▼ move it. Single arrows move 10, double arrows move 100.</div>
     <div class="row"><label class="lbl">Size</label><button data-bugscale="-0.05">−</button><span class="val" id="bugScaleV">100%</span><button data-bugscale="0.05">+</button></div>
     <div class="row"><label class="lbl">Move</label><button data-bugmove="X:-100">◀◀</button><button data-bugmove="X:-10">◀</button><button data-bugmove="X:10">▶</button><button data-bugmove="X:100">▶▶</button>
       <button data-bugmove="Y:-100">▲▲</button><button data-bugmove="Y:-10">▲</button><button data-bugmove="Y:10">▼</button><button data-bugmove="Y:100">▼▼</button>
@@ -272,9 +276,9 @@
 </div></div>
 
 <script type="module">
-  import { subscribe, save, configured } from './bsb-store.js?v=1';
-  import { withDefaults, nameKey, nameOffset, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=1';
-  import { requireSignIn, signOutButton } from './bsb-auth.js?v=1';
+  import { subscribe, save, configured } from './bsb-store.js?v=2';
+  import { withDefaults, nameKey, nameOffset, viewKey, viewVal, bugScaleOf, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=2';
+  import { requireSignIn, signOutButton } from './bsb-auth.js?v=2';
 
   requireSignIn('BGSN BASEBALL');
   signOutButton(document.getElementById('signOut'));
@@ -396,20 +400,23 @@
   }
   document.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => {
     const [t, n] = b.dataset.zoom.split(':'); const f = t + 'LogoZoom';
-    put({ [f]: Math.round(clamp((Number(d[f]) || 1) + Number(n), 0.3, 6) * 10) / 10 });
+    put({ [viewKey(d, f)]: Math.round(clamp((Number(viewVal(d, f)) || 1) + Number(n), 0.3, 6) * 10) / 10 });
   });
+  // Bar mirrors the home side, so flip home X there to make ◀ ▶ move the way they point.
+  const screenDir = (t, axis) => (d.layout === 'bar' && t === 'home' && axis === 'X') ? -1 : 1;
   const LOGO_LIM = { X: [-200, 260], Y: [-120, 120] };
   document.querySelectorAll('[data-logomove]').forEach(b => b.onclick = () => {
     const [t, axis, n] = b.dataset.logomove.split(':'); const f = t + 'Logo' + axis;
-    put({ [f]: clamp((Number(d[f]) || 0) + Number(n), ...LOGO_LIM[axis]) });
+    put({ [viewKey(d, f)]: clamp((Number(viewVal(d, f)) || 0) + Number(n) * screenDir(t, axis), ...LOGO_LIM[axis]) });
   });
-  document.querySelectorAll('[data-logoflip]').forEach(b => b.onclick = () => put({ [b.dataset.logoflip + 'LogoFlip']: !d[b.dataset.logoflip + 'LogoFlip'] }));
+  document.querySelectorAll('[data-logoflip]').forEach(b => b.onclick = () => {
+    const f = b.dataset.logoflip + 'LogoFlip'; put({ [viewKey(d, f)]: viewVal(d, f) !== true });
+  });
   document.querySelectorAll('[data-logoreset]').forEach(b => b.onclick = () => {
-    const t = b.dataset.logoreset; put({ [t + 'LogoX']: 0, [t + 'LogoY']: 0, [t + 'LogoZoom']: 1, [t + 'LogoFlip']: false });
+    const t = b.dataset.logoreset;
+    put({ [viewKey(d, t + 'LogoX')]: 0, [viewKey(d, t + 'LogoY')]: 0, [viewKey(d, t + 'LogoZoom')]: 1, [viewKey(d, t + 'LogoFlip')]: false });
   });
   const NAME_LIM = { X: [-76, 200], Y: [-20, 20] };
-  // Bar mirrors the home side, so flip home X there to make ◀ ▶ move the way they point.
-  const screenDir = (t, axis) => (d.layout === 'bar' && t === 'home' && axis === 'X') ? -1 : 1;
   document.querySelectorAll('[data-namemove]').forEach(b => b.onclick = () => {
     const [t, axis, n] = b.dataset.namemove.split(':');
     put({ [nameKey(d, t, axis)]: clamp(nameOffset(d, t, axis) + Number(n) * screenDir(t, axis), ...NAME_LIM[axis]) });
@@ -455,16 +462,20 @@
   document.querySelectorAll('[data-barsptop]').forEach(b => b.onclick = () => put({ barSponsorTop: b.dataset.barsptop === 'on' }));
   $('toggleShow').onclick = () => put({ visible: d.visible === false });
   document.querySelectorAll('[data-namesize]').forEach(b => b.onclick = () =>
-    put({ nameSize: clamp((Number(d.nameSize) || 34) + Number(b.dataset.namesize), 16, 60) }));
-  $('nameSizeReset').onclick = () => put({ nameSize: 34 });
+    put({ [viewKey(d, 'nameSize')]: clamp((Number(viewVal(d, 'nameSize')) || 34) + Number(b.dataset.namesize), 16, 60) }));
+  $('nameSizeReset').onclick = () => put({ [viewKey(d, 'nameSize')]: 34 });
+  document.querySelectorAll('[data-sptopsize]').forEach(b => b.onclick = () =>
+    put({ barSponsorSize: clamp((Number(d.barSponsorSize) || 23) + Number(b.dataset.sptopsize), 14, 44) }));
+  $('spTopSizeReset').onclick = () => put({ barSponsorSize: 23 });
   document.querySelectorAll('[data-bugscale]').forEach(b => b.onclick = () =>
-    put({ bugScale: Math.round(clamp((Number(d.bugScale) || 1) + Number(b.dataset.bugscale), 0.5, 2) * 100) / 100 }));
+    put({ [viewKey(d, 'bugScale')]: Math.round(clamp(bugScaleOf(d) + Number(b.dataset.bugscale), 0.5, 2) * 100) / 100 }));
+  // Bar stays centered, so only Corner has a left/right spot (bugX); up/down is per layout.
   const BUG_LIM = { X: [-60, 1800], Y: [-1000, 200] };
   document.querySelectorAll('[data-bugmove]').forEach(b => b.onclick = () => {
     const [axis, n] = b.dataset.bugmove.split(':'); const f = 'bug' + axis;
-    put({ [f]: clamp((Number(d[f]) || 0) + Number(n), ...BUG_LIM[axis]) });
+    put({ [axis === 'Y' ? viewKey(d, f) : f]: clamp((Number(axis === 'Y' ? viewVal(d, f) : d[f]) || 0) + Number(n), ...BUG_LIM[axis]) });
   });
-  $('bugReset').onclick = () => put({ bugScale: 1, bugX: 0, bugY: 0 });
+  $('bugReset').onclick = () => put(d.layout === 'bar' ? { barBugScale: 1, barBugY: 0 } : { bugScale: 1, bugX: 0, bugY: 0 });
   $('newGame').onclick = () => {
     if (!confirm('Start a new game? Scores, inning, count, outs and bases reset.')) return;
     undo.length = 0;
@@ -496,10 +507,15 @@
     document.querySelectorAll('[data-barcenter]').forEach(b => b.classList.toggle('sel', (b.dataset.barcenter === 'on') === (d.barCenterNames === true)));
     document.querySelectorAll('[data-barsptop]').forEach(b => b.classList.toggle('sel', (b.dataset.barsptop === 'on') === (d.barSponsorTop === true)));
     $('toggleShow').textContent = d.visible === false ? 'SHOW SCOREBOARD' : 'HIDE SCOREBOARD';
-    $('nameSizeV').textContent = Number(d.nameSize) || 34;
+    const view = d.layout === 'bar' ? 'Bar' : 'Corner';
+    document.querySelectorAll('[data-viewname]').forEach(el => el.textContent = '· ' + view.toUpperCase() + ' settings');
+    $('nameSizeV').textContent = Number(viewVal(d, 'nameSize')) || 34;
+    $('spTopSizeV').textContent = Number(d.barSponsorSize) || 23;
+    for (const t of ['away', 'home']) $(t + 'LogoPos').textContent = view + ' X ' + ((Number(viewVal(d, t + 'LogoX')) || 0) * screenDir(t, 'X') || 0)
+      + ' · Y ' + (Number(viewVal(d, t + 'LogoY')) || 0) + ' · Zoom ' + (Number(viewVal(d, t + 'LogoZoom')) || 1).toFixed(1) + (viewVal(d, t + 'LogoFlip') === true ? ' · Flipped' : '');
     for (const t of ['away', 'home']) $(t + 'NamePos').textContent = (d.layout === 'bar' ? 'Bar' : 'Corner') + ' X ' + (nameOffset(d, t, 'X') * screenDir(t, 'X') || 0) + ' · Y ' + nameOffset(d, t, 'Y');
-    $('bugScaleV').textContent = Math.round((Number(d.bugScale) || 1) * 100) + '%';
-    $('bugPosV').textContent = (Number(d.bugX) || 0) + ', ' + (Number(d.bugY) || 0);
+    $('bugScaleV').textContent = Math.round(bugScaleOf(d) * 100) + '%';
+    $('bugPosV').textContent = (d.layout === 'bar' ? 'center' : (Number(d.bugX) || 0)) + ', ' + (Number(viewVal(d, 'bugY')) || 0);
     renderTickers();
   }
 

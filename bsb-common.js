@@ -25,6 +25,19 @@ export function nameOffset(d, t, axis) {
   return axis === 'X' && d.barCenterNames === true ? 0 : Number(d[t + 'Name' + axis]) || 0;
 }
 
+// Bar keeps its own copy of each look setting (barHomeLogoX, barHomeLogoZoom, barHomeLogoFlip, barNameSize, barBugY, ...).
+// Until one is set, Bar uses the Corner value, so nothing moves until it is changed in Bar.
+export function viewKey(d, k) { return d.layout === 'bar' ? 'bar' + k[0].toUpperCase() + k.slice(1) : k; }
+export function viewVal(d, k) {
+  const v = d[viewKey(d, k)];
+  return v !== undefined && v !== null && v !== '' ? v : d[k];
+}
+// Scoreboard size: Bar used to ignore it, so Bar starts at 100% instead of the Corner size.
+export function bugScaleOf(d) {
+  const v = Number(d.layout === 'bar' ? d.barBugScale : d.bugScale);
+  return v >= 0.5 && v <= 2 ? v : 1;
+}
+
 export function withDefaults(d) { return Object.assign({}, DEFAULTS, d || {}); }
 
 // "#3 TROJANS" or "TROJANS #3" -> gold "3" (no #), rest white. Built with DOM nodes (no innerHTML).
