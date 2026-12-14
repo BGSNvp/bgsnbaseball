@@ -104,6 +104,11 @@
   .gpitch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1.6; min-height: 0; }
   #game .gpitch button { font-size: min(8vw, 5vh); }
   .gfix { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: min(12vw, 7vh); }
+  /* Small − / + fixes for the count; these don't walk, strike out or end the half-inning */
+  .gadj { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: min(17vw, 9.5vh); }
+  #game .gadj button { font-size: min(8vw, 4.8vh); }
+  .gadjg { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 2px 3px; min-width: 0; }
+  .gadjg small { grid-column: 1 / -1; text-align: center; font-size: min(4.2vw, 2.5vh); letter-spacing: 1px; color: #fff; line-height: 1; }
   .gteams { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .gteam { border: 3px solid #3a3f4d; border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 4px; min-height: 0; min-width: 0; }
   .gteam h3 { font-size: min(5vw, 3.3vh); letter-spacing: 1px; text-align: center; border-bottom: 3px solid; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -114,13 +119,14 @@
   #game .gsbtn button { font-size: min(9vw, 5.5vh); }
   /* Phone sideways: bases and count on the left, the four big buttons on the right, runs across the bottom */
   @media (min-aspect-ratio: 1/1) {
-    body.gameOn #game { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 9vh 1fr 9vh 30vh;
-      grid-template-areas: "top top" "inn pitch" "mid pitch" "fix pitch" "teams teams"; }
+    body.gameOn #game { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 9vh 1fr 15vh 9vh 26vh;
+      grid-template-areas: "top top" "inn pitch" "mid pitch" "adj pitch" "fix pitch" "teams teams"; }
     .gtop { grid-area: top; } .ginn { grid-area: inn; height: auto; } .gmid { grid-area: mid; padding: 0; min-height: 0; }
-    .gpitch { grid-area: pitch; } .gfix { grid-area: fix; height: auto; } .gteams { grid-area: teams; }
+    .gpitch { grid-area: pitch; } .gfix { grid-area: fix; height: auto; } .gadj { grid-area: adj; height: auto; } .gteams { grid-area: teams; }
     #game .inn { font-size: 5.5vh; }
     #game .diamond { width: 28vh; height: 21vh; }
     #game .bigstat { font-size: 10vh; } #game .bigstat small { font-size: 3.4vh; }
+    .gadjg small { font-size: 3.2vh; } #game .gadj button { font-size: 6vh; }
     .gteam { flex-direction: row; align-items: center; } .gteam h3 { flex: 1.2; border-bottom: 0; }
     .gteam .gscore { flex: 0.8; } .gteam .gsbtn { flex: 1.4; height: 100%; }
   }
@@ -244,6 +250,7 @@
     <div class="diamond"><button data-base="3"></button><button data-base="2"></button><button data-base="1"></button></div>
     <div class="gcount"><div class="bigstat"><small>B</small><span data-v="balls">0</span></div><div class="bigstat"><small>S</small><span data-v="strikes">0</span></div><div class="bigstat"><small>O</small><span data-v="outs">0</span></div></div>
   </div>
+  <div class="gadj"><span class="gadjg"><small>BALLS</small><button data-fix="balls:-1">−</button><button data-fix="balls:1">+</button></span><span class="gadjg"><small>STRIKES</small><button data-fix="strikes:-1">−</button><button data-fix="strikes:1">+</button></span><span class="gadjg"><small>OUTS</small><button data-fix="outs:-1">−</button><button data-fix="outs:1">+</button></span></div>
   <div class="gpitch"><button class="ball" data-act="ball">BALL</button><button class="strike" data-act="strike">STRIKE</button><button class="foul" data-act="foul">FOUL</button><button class="outb" data-act="out">OUT</button></div>
   <div class="gfix"><button data-act="newBatter">NEW BATTER</button><button data-undo>UNDO</button></div>
   <div class="gteams">
