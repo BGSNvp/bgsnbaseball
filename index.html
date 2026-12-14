@@ -198,10 +198,10 @@
     <div class="note">Text size of both team names (normal is 34). A long name still shrinks to fit its box.</div>
     <div class="row"><label class="lbl">Center names</label><button data-barcenter="on">ON</button><button data-barcenter="off">OFF</button></div>
     <div class="note">Bar only. ON puts each name halfway between its logo and the score. Name arrows nudge from there. Corner is unchanged.</div>
-    <div class="row"><label class="lbl">Sponsor on top</label><button data-barsptop="on">ON</button><button data-barsptop="off">OFF</button></div>
-    <div class="note">Bar only. ON moves the sponsor to a tab across the top of the board. Corner is unchanged.</div>
-    <div class="row"><label class="lbl">Top sponsor size</label><button data-sptopsize="-1">−</button><span class="val" id="spTopSizeV">23</span><button data-sptopsize="1">+</button><button id="spTopSizeReset">Reset</button></div>
-    <div class="note">Bar with Sponsor on top only. Text size of the sponsor tab (normal is 23). The tab grows to fit. A sponsor too long for the tab shrinks to fit.</div>
+    <div class="row"><label class="lbl">Sponsor tab</label><button data-barsptop="on">ON</button><button data-barsptop="off">OFF</button></div>
+    <div class="note">Bar only. ON moves the sponsor to a tab above the board, or below it when Bar is at the Top spot. Corner is unchanged.</div>
+    <div class="row"><label class="lbl">Sponsor tab size</label><button data-sptopsize="-1">−</button><span class="val" id="spTopSizeV">23</span><button data-sptopsize="1">+</button><button id="spTopSizeReset">Reset</button></div>
+    <div class="note">Bar with Sponsor tab ON only. Text size of the sponsor tab (normal is 23). The tab grows to fit. A sponsor too long for the tab shrinks to fit.</div>
   </section>
 
   <section class="gold wide">
@@ -235,7 +235,10 @@
     <div class="note">More than one sponsor? Separate them with | (like "Smith Dental | Joe's Pizza"). They take turns every 15 seconds.</div>
     <div class="row"><label>Presented by</label><button data-pby="on">SHOW</button><button data-pby="off">HIDE</button></div>
     <div class="row"><button id="toggleShow" class="big">HIDE SCOREBOARD</button></div>
-    <div class="note">Scoreboard size and spot, saved separately for Corner and Bar. Corner grows from its bottom-left corner; Bar stays centered and grows from its bottom middle, so only ▲ ▼ move it. Single arrows move 10, double arrows move 100.</div>
+    <div class="note">Scoreboard size and spot, saved separately for Corner and Bar. Corner grows from the corner nearest its spot; Bar stays centered, so only ▲ ▼ move it. Single arrows move 10, double arrows move 100.</div>
+    <div class="row" data-spots="corner"><label class="lbl">Spot</label><button data-spot="tl">TOP LEFT</button><button data-spot="tr">TOP RIGHT</button><button data-spot="bl">BOTTOM LEFT</button><button data-spot="br">BOTTOM RIGHT</button></div>
+    <div class="row" data-spots="bar"><label class="lbl">Spot</label><button data-barspot="top">TOP</button><button data-barspot="bottom">BOTTOM</button></div>
+    <div class="note">Spot puts the scoreboard in a starting place, the same distance from the edges as bottom left (Bar: top or bottom). It also clears any Move for this layout. Use Move to fine-tune.</div>
     <div class="row"><label class="lbl">Size</label><button data-bugscale="-0.05">−</button><span class="val" id="bugScaleV">100%</span><button data-bugscale="0.05">+</button></div>
     <div class="row"><label class="lbl">Move</label><button data-bugmove="X:-100">◀◀</button><button data-bugmove="X:-10">◀</button><button data-bugmove="X:10">▶</button><button data-bugmove="X:100">▶▶</button>
       <button data-bugmove="Y:-100">▲▲</button><button data-bugmove="Y:-10">▲</button><button data-bugmove="Y:10">▼</button><button data-bugmove="Y:100">▼▼</button>
@@ -475,6 +478,8 @@
     const [axis, n] = b.dataset.bugmove.split(':'); const f = 'bug' + axis;
     put({ [axis === 'Y' ? viewKey(d, f) : f]: clamp((Number(axis === 'Y' ? viewVal(d, f) : d[f]) || 0) + Number(n), ...BUG_LIM[axis]) });
   });
+  document.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => put({ spot: b.dataset.spot, bugX: 0, bugY: 0 }));
+  document.querySelectorAll('[data-barspot]').forEach(b => b.onclick = () => put({ barSpot: b.dataset.barspot, barBugY: 0 }));
   $('bugReset').onclick = () => put(d.layout === 'bar' ? { barBugScale: 1, barBugY: 0 } : { bugScale: 1, bugX: 0, bugY: 0 });
   $('newGame').onclick = () => {
     if (!confirm('Start a new game? Scores, inning, count, outs and bases reset.')) return;
@@ -503,6 +508,9 @@
     setVal('sponsor', d.sponsor);
     document.querySelectorAll('[data-layout]').forEach(b => b.classList.toggle('sel', b.dataset.layout === (d.layout === 'bar' ? 'bar' : 'corner')));
     document.querySelectorAll('[data-bugmove^="X:"]').forEach(b => b.disabled = d.layout === 'bar');
+    document.querySelectorAll('[data-spots]').forEach(r => r.style.display = r.dataset.spots === (d.layout === 'bar' ? 'bar' : 'corner') ? '' : 'none');
+    document.querySelectorAll('[data-spot]').forEach(b => b.classList.toggle('sel', b.dataset.spot === (['bl', 'br', 'tl', 'tr'].includes(d.spot) ? d.spot : 'bl')));
+    document.querySelectorAll('[data-barspot]').forEach(b => b.classList.toggle('sel', b.dataset.barspot === (d.barSpot === 'top' ? 'top' : 'bottom')));
     document.querySelectorAll('[data-pby]').forEach(b => b.classList.toggle('sel', (b.dataset.pby === 'on') === (d.presentedBy !== false)));
     document.querySelectorAll('[data-barcenter]').forEach(b => b.classList.toggle('sel', (b.dataset.barcenter === 'on') === (d.barCenterNames === true)));
     document.querySelectorAll('[data-barsptop]').forEach(b => b.classList.toggle('sel', (b.dataset.barsptop === 'on') === (d.barSponsorTop === true)));
