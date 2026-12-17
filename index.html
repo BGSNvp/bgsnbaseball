@@ -95,8 +95,8 @@
   #game .gtop button { height: auto; padding: 3px 10px; font-size: min(4.6vw, 3vh); }
   .ginn { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 6px; height: min(13vw, 7.5vh); align-items: center; }
   #game .inn { font-size: min(7vw, 4.4vh); min-width: 0; white-space: nowrap; }
-  .gmid { display: flex; align-items: center; justify-content: space-around; gap: 6px; padding: min(3vw, 2vh) 0; }
-  #game .diamond { width: min(42vw, 24vh); height: min(31.5vw, 18vh); }
+  .gmid { display: flex; align-items: center; justify-content: space-around; gap: 6px; padding: min(1.5vw, 1vh) 0; }
+  #game .diamond { width: min(26vw, 14vh); height: min(19.5vw, 10.5vh); }
   #game .diamond button { width: 30.5%; height: 41%; font-size: 0; }
   #game .diamond [data-base="2"] { left: 34.75%; top: 4%; } #game .diamond [data-base="1"] { left: 65.5%; top: 46%; } #game .diamond [data-base="3"] { left: 4%; top: 46%; }
   .gcount { display: flex; gap: 4vw; }
@@ -120,12 +120,12 @@
   #game .gsbtn button { font-size: min(9vw, 5.5vh); }
   /* Phone sideways: bases and count on the left, the four big buttons on the right, runs across the bottom */
   @media (min-aspect-ratio: 1/1) {
-    body.gameOn #game { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 9vh 1fr 15vh 9vh 26vh;
+    body.gameOn #game { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 9vh 1fr 15vh 9vh 30vh;
       grid-template-areas: "top top" "inn pitch" "mid pitch" "adj pitch" "fix pitch" "teams teams"; }
     .gtop { grid-area: top; } .ginn { grid-area: inn; height: auto; } .gmid { grid-area: mid; padding: 0; min-height: 0; }
     .gpitch { grid-area: pitch; } .gfix { grid-area: fix; height: auto; } .gadj { grid-area: adj; height: auto; } .gteams { grid-area: teams; }
     #game .inn { font-size: 5.5vh; }
-    #game .diamond { width: 28vh; height: 21vh; }
+    #game .diamond { width: 22vh; height: 16.5vh; }
     #game .bigstat { font-size: 10vh; } #game .bigstat small { font-size: 3.4vh; }
     .gadjg small { font-size: 3.2vh; } #game .gadj button { font-size: 6vh; }
     .gteam { flex-direction: row; align-items: center; } .gteam h3 { flex: 1.2; border-bottom: 0; }
