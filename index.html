@@ -116,8 +116,10 @@
   /* The team at bat: name on gold */
   .gteam.bat h3 { background: var(--gold); color: #111; border-radius: 4px 4px 0 0; }
   .gscore { font-family: 'Orbitron', sans-serif; font-size: min(12vw, 7.5vh); text-align: center; color: var(--gold); line-height: 1.05; }
-  .gsbtn { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  #game .gsbtn button { font-size: min(9vw, 5.5vh); }
+  /* −1 and +1 on either side of the score */
+  .gsrow { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 4px; }
+  .gsrow .gscore { align-self: center; font-size: min(11vw, 7vh); padding: 0 4px; }
+  #game .gsrow button { font-size: min(8vw, 5vh); }
   /* Phone sideways: bases and count on the left, the four big buttons on the right, runs across the bottom */
   @media (min-aspect-ratio: 1/1) {
     body.gameOn #game { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 9vh 1fr 15vh 9vh 30vh;
@@ -129,7 +131,7 @@
     #game .bigstat { font-size: 10vh; } #game .bigstat small { font-size: 3.4vh; }
     .gadjg small { font-size: 3.2vh; } #game .gadj button { font-size: 6vh; }
     .gteam { flex-direction: row; align-items: center; } .gteam h3 { flex: 1.2; border-bottom: 0; }
-    .gteam .gscore { flex: 0.8; } .gteam .gsbtn { flex: 1.4; height: 100%; }
+    .gteam .gsrow { flex: 2.2; height: 100%; } .gsrow .gscore { font-size: 9vh; }
   }
   @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
   @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } .pitch { grid-template-columns: 1fr 1fr; } }
@@ -262,12 +264,10 @@
   <div class="gfix"><button data-act="newBatter">NEW BATTER</button><button data-undo>UNDO</button></div>
   <div class="gteams">
     <div class="gteam" data-gteam="away"><h3 data-ghdr="away">AWAY</h3>
-      <div class="gscore" data-v="awayScore" data-setscore="away">0</div>
-      <div class="gsbtn"><button data-score="away:1">+1</button><button data-score="away:-1">−1</button></div>
+      <div class="gsrow"><button data-score="away:-1">−1</button><div class="gscore" data-v="awayScore" data-setscore="away">0</div><button data-score="away:1">+1</button></div>
     </div>
     <div class="gteam" data-gteam="home"><h3 data-ghdr="home">HOME</h3>
-      <div class="gscore" data-v="homeScore" data-setscore="home">0</div>
-      <div class="gsbtn"><button data-score="home:1">+1</button><button data-score="home:-1">−1</button></div>
+      <div class="gsrow"><button data-score="home:-1">−1</button><div class="gscore" data-v="homeScore" data-setscore="home">0</div><button data-score="home:1">+1</button></div>
     </div>
   </div>
 </div>
