@@ -193,10 +193,11 @@
 <div class="ticker ticker-lower" id="ticker2Bar"><div class="ticker-label"><span id="ticker2DateTime"></span></div><div class="ticker-content"><div class="ticker-scroll" id="ticker2Scroll"></div></div></div>
 
 <script type="module">
-  import { subscribe } from './bsb-store.js?v=2';
-  import { withDefaults, setRankText, nameOffset, viewVal, bugScaleOf } from './bsb-common.js?v=2';
+  import { subscribe, sport } from './bsb-store.js?v=3';
+  import { withDefaults, setRankText, nameOffset, viewVal, bugScaleOf } from './bsb-common.js?v=3';
 
   const $ = id => document.getElementById(id);
+  if (sport === 'softball') document.title = 'BGSN Softball Overlay';
   let data = withDefaults({});
 
   function render() {
