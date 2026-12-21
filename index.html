@@ -247,6 +247,10 @@
       <span class="val" id="bugPosV">0, 0</span><button id="bugReset">Reset</button></div>
     <div class="note">New Game sets scores to 0, inning to Top 1, and clears the count, outs and bases. Team names, colors and logos stay.</div>
     <div class="row"><button id="newGame" class="stop">NEW GAME</button></div>
+    <div id="copyBsbRow" hidden>
+      <div class="note">Copy Baseball Settings copies baseball's teams, logos, colors, sponsors, tickers and every Corner/Bar adjustment into softball, then starts a new softball game. Baseball doesn't change.</div>
+      <div class="row"><button id="copyBsb">COPY BASEBALL SETTINGS</button></div>
+    </div>
   </section>
 </div>
 
@@ -279,9 +283,9 @@
 </div></div>
 
 <script type="module">
-  import { subscribe, save, configured, sport } from './bsb-store.js?v=3';
-  import { withDefaults, nameKey, nameOffset, viewKey, viewVal, bugScaleOf, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=3';
-  import { requireSignIn, signOutButton } from './bsb-auth.js?v=3';
+  import { subscribe, save, configured, sport, readGame } from './bsb-store.js?v=4';
+  import { withDefaults, nameKey, nameOffset, viewKey, viewVal, bugScaleOf, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=4';
+  import { requireSignIn, signOutButton } from './bsb-auth.js?v=4';
 
   const SPORT = sport.toUpperCase();
   document.title = 'BGSN ' + sport[0].toUpperCase() + sport.slice(1) + ' Controller';
@@ -485,10 +489,17 @@
   document.querySelectorAll('[data-spot]').forEach(b => b.onclick = () => put({ spot: b.dataset.spot, bugX: 0, bugY: 0 }));
   document.querySelectorAll('[data-barspot]').forEach(b => b.onclick = () => put({ barSpot: b.dataset.barspot, barBugY: 0 }));
   $('bugReset').onclick = () => put(d.layout === 'bar' ? { barBugScale: 1, barBugY: 0 } : { bugScale: 1, bugX: 0, bugY: 0 });
+  const NEW_GAME = { homeScore: 0, awayScore: 0, inning: 1, half: 'top', balls: 0, strikes: 0, outs: 0, on1: false, on2: false, on3: false, final: false };
   $('newGame').onclick = () => {
     if (!confirm('Start a new game? Scores, inning, count, outs and bases reset.')) return;
     undo.length = 0;
-    put({ homeScore: 0, awayScore: 0, inning: 1, half: 'top', balls: 0, strikes: 0, outs: 0, on1: false, on2: false, on3: false, final: false });
+    put({ ...NEW_GAME });
+  };
+  $('copyBsbRow').hidden = sport !== 'softball';
+  $('copyBsb').onclick = () => {
+    if (!loaded || !confirm('Copy all baseball settings into softball? Softball teams, logos and look are replaced, and a new softball game starts.')) return;
+    readGame('baseball').then(b => { undo.length = 0; put({ ...b, ...NEW_GAME }); status(true, 'Copied baseball settings'); },
+      () => status(false, 'Copy failed'));
   };
 
   // ─── Show current state ───
