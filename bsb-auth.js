@@ -1,7 +1,7 @@
 // Sign-in for pages that change the game (the controller). The overlay never signs in: it only reads.
 // Each phone signs in once and stays signed in. Who may save is enforced by firestore.rules, not by this screen.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { app } from './bsb-store.js?v=2';
+import { app } from './bsb-store.js?v=3';
 
 export const auth = app ? getAuth(app) : null;
 

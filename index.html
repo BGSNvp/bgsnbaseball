@@ -279,11 +279,14 @@
 </div></div>
 
 <script type="module">
-  import { subscribe, save, configured } from './bsb-store.js?v=2';
-  import { withDefaults, nameKey, nameOffset, viewKey, viewVal, bugScaleOf, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=2';
-  import { requireSignIn, signOutButton } from './bsb-auth.js?v=2';
+  import { subscribe, save, configured, sport } from './bsb-store.js?v=3';
+  import { withDefaults, nameKey, nameOffset, viewKey, viewVal, bugScaleOf, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=3';
+  import { requireSignIn, signOutButton } from './bsb-auth.js?v=3';
 
-  requireSignIn('BGSN BASEBALL');
+  const SPORT = sport.toUpperCase();
+  document.title = 'BGSN ' + sport[0].toUpperCase() + sport.slice(1) + ' Controller';
+  document.querySelector('header h1 span').textContent = SPORT;
+  requireSignIn('BGSN ' + SPORT);
   signOutButton(document.getElementById('signOut'));
 
   const $ = id => document.getElementById(id);
@@ -300,10 +303,11 @@
   }
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
-  function gameView(on) { document.body.classList.toggle('gameOn', on); try { localStorage.setItem('bsbGameView', on ? '1' : ''); } catch (e) {} }
+  const GV_KEY = sport === 'softball' ? 'sbGameView' : 'bsbGameView';
+  function gameView(on) { document.body.classList.toggle('gameOn', on); try { localStorage.setItem(GV_KEY, on ? '1' : ''); } catch (e) {} }
   $('gameOn').onclick = () => gameView(true);
   $('gameOff').onclick = () => gameView(false);
-  try { if (localStorage.getItem('bsbGameView')) gameView(true); } catch (e) {}
+  try { if (localStorage.getItem(GV_KEY)) gameView(true); } catch (e) {}
   document.addEventListener('keydown', e => { if (e.key === 'Escape') gameView(false); });
 
   // ─── Game buttons. Each one remembers what it changed, so UNDO can put it back ───

@@ -1,5 +1,6 @@
 // Shared Firestore access for the baseball overlay and controller.
-// Everything lives in one document: baseball/live
+// Everything lives in one document: baseball/live, or softball/live when the page URL has ?softball
+// (softball.html and softball-overlay.html forward there), so both games can run at once.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -7,7 +8,8 @@ import { firebaseConfig } from "./firebase-config.js";
 export const configured = !!firebaseConfig.projectId && !String(firebaseConfig.apiKey).startsWith('PASTE');
 export const app = configured ? initializeApp(firebaseConfig) : null;
 export const db = app ? getFirestore(app) : null;
-const ref = db ? doc(db, 'baseball', 'live') : null;
+export const sport = new URLSearchParams(location.search).has('softball') ? 'softball' : 'baseball';
+const ref = db ? doc(db, sport, 'live') : null;
 
 export function subscribe(onData, onError) {
   if (!ref) { if (onError) onError(new Error('Firebase not set up')); return () => {}; }
