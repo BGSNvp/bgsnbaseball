@@ -1,1 +1,24 @@
+name: GameChanger processor tests
 
+on:
+  push:
+    branches:
+      - feature/gamechanger-cloud-processor
+  pull_request:
+    branches:
+      - feature/gamechanger-cloud-processor
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run processor tests
+        run: npm test
