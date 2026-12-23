@@ -1,0 +1,52 @@
+name: GameChanger live API check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check GameChanger situation endpoint
+        run: |
+          node --input-type=module <<'NODE'
+          const eventId = "bb993877-b7ab-4cfa-9def-a4fe4d03f89e";
+          const url = `https://api.team-manager.gc.com/game-stream-processing/${eventId}/situation`;
+
+          try {
+            const response = await fetch(url, {
+              method: "GET",
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.timeout(15000)
+            });
+
+            console.log("HTTP status:", response.status);
+            console.log("Content-Type:", response.headers.get("content-type"));
+
+            const body = await response.text();
+            if (!response.ok) {
+              console.log("Error response preview:", body.slice(0, 300));
+              console.log("RESULT: Cloud request was not accepted.");
+            } else {
+              try {
+                const data = JSON.parse(body);
+                console.log("JSON response:", true);
+                console.log("Event ID matches:", data.event_id === eventId);
+                console.log("Has situation:", Boolean(data.situation));
+                console.log("Has metadata:", Boolean(data.meta));
+                console.log("RESULT:", data.event_id === eventId && data.situation && data.meta
+                  ? "VALID GAMECHANGER RESPONSE"
+                  : "HTTP succeeded, but response format was unexpected");
+              } catch {
+                console.log("RESULT: HTTP succeeded, but response was not JSON.");
+              }
+            }
+          } catch (error) {
+            console.log("Cloud request error:", error.name, error.message);
+          }
+          NODE
