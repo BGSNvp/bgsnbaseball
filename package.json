@@ -1,0 +1,9 @@
+{
+  "name": "bgsn-gamechanger-cloud-processor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Safe, testable GameChanger-to-BGSN data normalization scaffold",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
