@@ -1,0 +1,47 @@
+name: BGSN Cloud Receiver Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-receiver:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send sample baseball update
+        env:
+          RECEIVER_URL: ${{ secrets.BGSN_RECEIVER_URL }}
+          RECEIVER_TOKEN: ${{ secrets.BGSN_RECEIVER_TOKEN }}
+        run: |
+          if [ -z "$RECEIVER_URL" ] || [ -z "$RECEIVER_TOKEN" ]; then
+            echo "Receiver secrets are missing."
+            exit 1
+          fi
+
+          curl --fail-with-body -sS \
+            -X POST "$RECEIVER_URL/game-update" \
+            -H "Authorization: Bearer $RECEIVER_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "event_id": "bgsn-test-game",
+              "game_status": "live",
+              "meta": {
+                "home_away": "home"
+              },
+              "situation": {
+                "inning": 1,
+                "half": "top",
+                "balls": 1,
+                "strikes": 2,
+                "outs": 1,
+                "scores": {
+                  "team": 0,
+                  "opponent": 1
+                },
+                "at_bat": "opponent",
+                "baserunners": {
+                  "first": {"occupied": false},
+                  "second": {"occupied": false},
+                  "third": {"occupied": false}
+                }
+              }
+            }'
