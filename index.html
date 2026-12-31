@@ -255,7 +255,7 @@
     <div class="row"><label class="lbl">Move</label><button data-bugmove="X:-100">◀◀</button><button data-bugmove="X:-10">◀</button><button data-bugmove="X:10">▶</button><button data-bugmove="X:100">▶▶</button>
       <button data-bugmove="Y:-100">▲▲</button><button data-bugmove="Y:-10">▲</button><button data-bugmove="Y:10">▼</button><button data-bugmove="Y:100">▼▼</button>
       <span class="val" id="bugPosV">0, 0</span><button id="bugReset">Reset</button></div>
-    <div class="note">New Game sets scores to 0, inning to Top 1, and clears the count, outs and bases. Team names, colors and logos stay.</div>
+    <div class="note">New Game sets scores to 0, inning to Top 1, and clears the count, outs and bases. Team names, colors and logos stay. It also turns GameChanger → BGSN OFF, so the last game can't come back.</div>
     <div class="row"><button id="newGame" class="stop">NEW GAME</button></div>
     <div id="copyBsbRow" hidden>
       <div class="note">Copy Baseball Settings copies baseball's teams, logos, colors, sponsors, tickers and every Corner/Bar adjustment into softball, then starts a new softball game. Baseball doesn't change.</div>
@@ -504,12 +504,13 @@
   $('newGame').onclick = () => {
     if (!confirm('Start a new game? Scores, inning, count, outs and bases reset.')) return;
     undo.length = 0;
+    gcSet(false);
     put({ ...NEW_GAME });
   };
   $('copyBsbRow').hidden = sport !== 'softball';
   $('copyBsb').onclick = () => {
     if (!loaded || !confirm('Copy all baseball settings into softball? Softball teams, logos and look are replaced, and a new softball game starts.')) return;
-    readGame('baseball').then(b => { undo.length = 0; put({ ...b, ...NEW_GAME }); status(true, 'Copied baseball settings'); },
+    readGame('baseball').then(b => { undo.length = 0; gcSet(false); put({ ...b, ...NEW_GAME }); status(true, 'Copied baseball settings'); },
       () => status(false, 'Copy failed'));
   };
 
