@@ -20,3 +20,8 @@ All game data lives in one Firestore document, `baseball/live`, in the **basketb
 The controller asks for an email and password once per phone (`bsb-auth.js`); the overlay never signs in.
 The lock is `firestore.rules`, which covers basketball, baseball AND softball because they share the project:
 **Firebase console → bgsnbasketball → Firestore Database → Rules**, paste `firestore.rules`, **Publish**.
+
+## GameChanger → BGSN (controller)
+The **GameChanger → BGSN** box at the top of the controller copies GameChanger's live inning, count, outs, runners and score into this game every 3 seconds (the same fields the BGSN Stream app copies). Paste the GameChanger game link (`web.gc.com/teams/…/schedule/<game id>/…`), press **ON**, and keep the page open. The link and ON are remembered on that device. A baseball link only works on the baseball controller, and a softball link only on the softball one.
+
+GameChanger only answers its own web pages, so the controller reads it through a small Cloudflare Worker, `gc-relay/worker.js` (free plan). It only passes on `GET /situation/<game id>`, and only to pages on `bgsnvp.github.io`. Deploy it with `npx wrangler deploy` from `gc-relay/`, then put its address in `RELAY` in `gc-sync.js`.

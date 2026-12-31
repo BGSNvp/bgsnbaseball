@@ -56,6 +56,9 @@
   .logo-prev { width: 46px; height: 30px; object-fit: contain; background: #000; border: 2px solid #3a3f4d; border-radius: 8px; }
   button.magic { background: #3b1a5c; border-color: #c77dff; font-size: 15px; padding: 2px 10px; letter-spacing: 1px; }
   .layoutRow { max-width: 1180px; margin: 0 auto 8px; }
+  #gcLink { flex: 1; text-transform: none; font-size: 16px; }
+  #gcStatus { font-size: 19px; font-weight: 700; color: #fff; }
+  #gcStatus.bad { color: var(--red); }
   /* Tap a score to type it on a big number pad */
   [data-setscore] { cursor: pointer; border-bottom: 2px dashed var(--gold); border-radius: 0; }
   .gscore[data-setscore] { width: fit-content; margin: 0 auto; padding: 0 8px; }
@@ -141,6 +144,13 @@
 <header><h1>BGSN <span>BASEBALL</span></h1><button class="magic" id="gameOn">GAME VIEW</button><div id="status">Connecting…</div></header>
 <div class="row layoutRow"><label>Scoreboard</label><button class="big" data-layout="corner">CORNER</button><button class="big" data-layout="bar">BAR</button></div>
 <div class="wrap">
+  <section class="wide" id="gcSec">
+    <h2>GameChanger → BGSN</h2>
+    <div class="row"><input type="text" id="gcLink" placeholder="paste the GameChanger game link" autocomplete="off" spellcheck="false"><button class="big" id="gcOn">OFF — press to start</button></div>
+    <div class="row"><span id="gcStatus"></span></div>
+    <div class="note">ON copies GameChanger's inning, count, outs, runners and score into this game every few seconds. Teams, logos, tickers and sponsors don't change. Keep this page open (its own window, not minimized) for the whole game. The buttons below still work, but the next GameChanger change writes over them.</div>
+  </section>
+
   <section class="gold wide">
     <h2>Inning · Count · Bases</h2>
     <div class="row" style="justify-content:center"><button class="big" data-half="prev">◀ BACK</button><span class="inn" data-inn>▲ 1</span><button class="big" data-half="next">NEXT ▶</button><button class="big" id="final">FINAL</button></div>
@@ -286,6 +296,7 @@
   import { subscribe, save, configured, sport, readGame } from './bsb-store.js?v=4';
   import { withDefaults, nameKey, nameOffset, viewKey, viewVal, bugScaleOf, ball, strike, foul, out, newBatter, nextHalf, prevHalf, inningLabel, batting } from './bsb-common.js?v=4';
   import { requireSignIn, signOutButton } from './bsb-auth.js?v=4';
+  import { gcSync } from './gc-sync.js?v=1';
 
   const SPORT = sport.toUpperCase();
   document.title = 'BGSN ' + sport[0].toUpperCase() + sport.slice(1) + ' Controller';
@@ -541,6 +552,22 @@
     $('bugPosV').textContent = (d.layout === 'bar' ? 'center' : (Number(d.bugX) || 0)) + ', ' + (Number(viewVal(d, 'bugY')) || 0);
     renderTickers();
   }
+
+  // ─── GameChanger → BGSN (saved on this device, so a reload picks up where it left off) ───
+  const GC_KEY = 'gc_' + sport;
+  const gcStatus = (ok, msg) => { $('gcStatus').textContent = msg; $('gcStatus').classList.toggle('bad', !ok); };
+  const gc = gcSync(sport, save, gcStatus);
+  let gcOn = false;
+  function gcSet(on) {
+    gcOn = on && gc.start($('gcLink').value);
+    if (!gcOn) { gc.stop(); if (!on) gcStatus(true, ''); }
+    $('gcOn').textContent = gcOn ? 'ON — press to stop' : 'OFF — press to start';
+    $('gcOn').className = 'big ' + (gcOn ? 'go' : 'stop');
+    try { localStorage.setItem(GC_KEY, JSON.stringify({ link: $('gcLink').value, on: gcOn })); } catch (e) {}
+  }
+  $('gcOn').onclick = () => gcSet(!gcOn);
+  $('gcLink').onchange = () => gcSet(gcOn);
+  try { const g = JSON.parse(localStorage.getItem(GC_KEY) || '{}'); $('gcLink').value = g.link || ''; gcSet(!!g.on); } catch (e) { gcSet(false); }
 
   if (!configured) status(false, 'Firebase not set up');
   subscribe(data => { d = withDefaults(data); loaded = true; render(); status(true, 'Connected'); }, () => status(false, configured ? 'Offline' : 'Firebase not set up'));
